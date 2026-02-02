@@ -1,0 +1,273 @@
+
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useStore, PlanType } from '../services/store';
+
+const PrestigeSubscription: React.FC = () => {
+  const navigate = useNavigate();
+  const { tailorId } = useParams();
+  const store = useStore();
+  
+  const [viewPlan, setViewPlan] = useState<PlanType>('Artisan');
+  const [currentPlan, setCurrentPlan] = useState<PlanType>('Gratuit');
+  const [showPaymentFlow, setShowPaymentFlow] = useState(false);
+  const [paymentStep, setPaymentStep] = useState<'method' | 'processing' | 'success'>('method');
+  const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (tailorId) {
+      const p = store.getPlan(tailorId);
+      setCurrentPlan(p);
+      setViewPlan(p === 'Prestige' ? 'Prestige' : p === 'Artisan' ? 'Artisan' : 'Artisan');
+    }
+  }, [tailorId]);
+
+  const handleStartUpgrade = () => {
+    setPaymentStep('method');
+    setShowPaymentFlow(true);
+  };
+
+  const handleSelectMethod = (method: string) => {
+    setSelectedMethod(method);
+    setPaymentStep('processing');
+    setTimeout(() => {
+      if (tailorId) {
+        store.setPlan(tailorId, viewPlan);
+        setCurrentPlan(viewPlan);
+      }
+      setPaymentStep('success');
+    }, 2500);
+  };
+
+  const handleFinish = () => {
+    setShowPaymentFlow(false);
+    navigate(`/atelier/${tailorId}`);
+  };
+
+  const tiers = {
+    Gratuit: {
+      name: 'L\'Apprenti',
+      price: '0 F',
+      period: 'À vie',
+      color: 'border-border-muted bg-white',
+      textColor: 'text-text-muted',
+      description: 'L\'essentiel pour digitaliser vos premiers pas dans la haute couture.',
+      features: [
+        { label: '5 Commandes actives', status: 'check' },
+        { label: '5 Modèles catalogue', status: 'check' },
+        { label: 'Mesures manuelles', status: 'check' },
+        { label: 'IA : Assistant de base', status: 'lock' },
+        { label: 'Portail Client VIP', status: 'lock' },
+      ]
+    },
+    Artisan: {
+      name: 'Le Compagnon',
+      price: '2 500 F',
+      period: 'par mois',
+      color: 'border-primary/20 bg-primary/5 shadow-xl shadow-primary/5',
+      textColor: 'text-primary',
+      description: 'Le confort pour l\'atelier qui commence à décoller et nécessite plus de place.',
+      features: [
+        { label: '25 Commandes actives', status: 'verified' },
+        { label: '50 Modèles catalogue', status: 'verified' },
+        { label: 'IA : Saisie de mesures', status: 'verified' },
+        { label: 'WhatsApp Pro illimité', status: 'verified' },
+        { label: 'Portail Client standard', status: 'check' },
+      ]
+    },
+    Prestige: {
+      name: 'Le Grand Maître',
+      price: '5 000 F',
+      period: 'par mois',
+      color: 'border-secondary/30 bg-secondary/5 shadow-xl shadow-secondary/5',
+      textColor: 'text-secondary',
+      description: 'La puissance ultime de l\'IA Vision pour dominer le marché et éblouir vos clients.',
+      features: [
+        { label: 'Commandes illimitées', status: 'verified' },
+        { label: 'Catalogue illimité', status: 'verified' },
+        { label: 'IA : Vision & Style Photo', status: 'verified' },
+        { label: 'Portail VIP avec QR Code', status: 'verified' },
+        { label: 'Signature Facture PDF', status: 'verified' },
+      ]
+    }
+  };
+
+  const activeTier = tiers[viewPlan];
+
+  return (
+    <div className="h-full bg-background-light text-text-main flex flex-col overflow-hidden">
+      <header className="shrink-0 p-4 flex items-center justify-between border-b border-border-muted bg-white shadow-sm z-10">
+        <button onClick={() => navigate(-1)} className="size-10 rounded-xl bg-background-light flex items-center justify-center text-primary border border-border-muted active:scale-90 transition-all">
+          <span className="material-symbols-outlined text-2xl">arrow_back</span>
+        </button>
+        <h1 className="text-[10px] font-black uppercase tracking-[0.2em] text-text-muted">Les Rangs de l'Atelier</h1>
+        <div className="size-10"></div>
+      </header>
+
+      <main className="flex-1 flex flex-col p-4 sm:p-6 gap-4 sm:gap-6 overflow-y-auto scroll-container">
+        {/* Tab Switcher - Scrollable on mobile if needed */}
+        <div className="bg-white p-1 rounded-2xl flex border border-border-muted shrink-0 shadow-inner overflow-x-auto no-scrollbar">
+          {(['Gratuit', 'Artisan', 'Prestige'] as PlanType[]).map((p) => (
+            <button
+              key={p}
+              onClick={() => setViewPlan(p)}
+              className={`flex-1 min-w-[80px] py-2.5 sm:py-3 px-2 sm:px-4 text-[8px] sm:text-[9px] font-black uppercase tracking-widest rounded-xl transition-all whitespace-nowrap ${
+                viewPlan === p 
+                ? (p === 'Prestige' ? 'bg-secondary text-white shadow-lg' : p === 'Artisan' ? 'bg-primary text-white shadow-lg' : 'bg-text-muted text-white shadow-lg') 
+                : 'text-text-muted'
+              }`}
+            >
+              {p === 'Prestige' ? 'Prestige VIP' : p === 'Artisan' ? 'Artisan' : 'Gratuit'}
+            </button>
+          ))}
+        </div>
+
+        {/* Dynamic Card */}
+        <div className={`flex-1 min-h-fit rounded-[32px] sm:rounded-[40px] border p-6 sm:p-8 flex flex-col justify-between transition-all duration-500 relative overflow-hidden ${activeTier.color}`}>
+          <div className="space-y-4 sm:space-y-6 relative z-10">
+            <div className="flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-0">
+              <div className="flex-1">
+                <h3 className={`text-xs sm:text-sm font-black uppercase tracking-[0.25em] ${activeTier.textColor}`}>{activeTier.name}</h3>
+                <div className="flex items-baseline gap-2 mt-1 sm:mt-2">
+                  <span className="text-3xl sm:text-4xl font-black">{activeTier.price}</span>
+                  <span className="text-[8px] sm:text-[10px] text-text-muted font-black uppercase tracking-widest">{activeTier.period}</span>
+                </div>
+              </div>
+              {currentPlan === viewPlan && (
+                <div className="bg-primary text-white text-[7px] sm:text-[8px] font-black uppercase px-2 sm:px-3 py-1 rounded-full tracking-tighter shadow-sm animate-pulse self-start">Rang Actuel</div>
+              )}
+            </div>
+
+            <p className="text-[10px] sm:text-[12px] text-text-main/70 font-medium italic leading-relaxed max-w-sm">{activeTier.description}</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4 pt-2 sm:pt-4">
+              {activeTier.features.map((feature, idx) => (
+                <div key={idx} className="flex items-center gap-3 sm:gap-4 group">
+                  <div className={`size-7 sm:size-8 rounded-full flex items-center justify-center transition-all shrink-0 ${
+                    feature.status === 'lock' ? 'bg-background-light text-text-muted/40' : 'bg-white shadow-sm text-primary'
+                  }`}>
+                    <span className={`material-symbols-outlined text-base sm:text-lg ${feature.status === 'verified' ? (viewPlan === 'Prestige' ? 'text-secondary fill-icon' : 'text-primary fill-icon') : ''}`}>
+                      {feature.status === 'lock' ? 'lock' : feature.status}
+                    </span>
+                  </div>
+                  <span className={`text-[10px] sm:text-[12px] font-semibold leading-tight ${
+                    feature.status === 'lock' ? 'text-text-muted/40' : 'text-text-main'
+                  }`}>
+                    {feature.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-6 sm:pt-8 relative z-10">
+            {currentPlan !== viewPlan ? (
+              <button 
+                onClick={viewPlan === 'Gratuit' ? () => { if(tailorId) store.setPlan(tailorId, 'Gratuit'); setCurrentPlan('Gratuit'); } : handleStartUpgrade}
+                className={`w-full py-4 sm:py-5 rounded-2xl font-black text-[10px] sm:text-[12px] uppercase tracking-[0.2em] sm:tracking-[0.3em] transition-all active:scale-95 shadow-xl ${
+                  viewPlan === 'Prestige' 
+                  ? 'bg-secondary text-white shadow-secondary/20' 
+                  : viewPlan === 'Artisan' ? 'bg-primary text-white shadow-primary/20' : 'bg-text-muted text-white shadow-black/10'
+                }`}
+              >
+                {viewPlan === 'Gratuit' ? 'Choisir la Gratuité' : `Passer au Rang ${viewPlan}`}
+              </button>
+            ) : (
+              <div className="text-center py-3 sm:py-4 bg-white/50 rounded-2xl border border-primary/10">
+                <p className="text-[9px] sm:text-[11px] font-black text-primary flex items-center justify-center gap-2 sm:gap-3 uppercase tracking-widest">
+                  <span className="material-symbols-outlined text-sm sm:text-base fill-icon">verified</span>
+                  Atelier déjà à ce rang
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Payment logos - Scaled down for mobile */}
+        <div className="shrink-0 flex items-center justify-center gap-6 sm:gap-8 opacity-40 py-2 sm:py-4 grayscale">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Orange_logo.svg/1024px-Orange_logo.svg.png" className="h-4 sm:h-5 object-contain" alt="" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Wave_logo.png/1200px-Wave_logo.png" className="h-4 sm:h-5 object-contain" alt="" />
+          <img src="https://seeklogo.com/images/M/mtn-logo-406446EB2B-seeklogo.com.png" className="h-4 sm:h-5 object-contain" alt="" />
+        </div>
+      </main>
+
+      {/* Payment Flow Overlay - Full height on mobile to ensure visibility */}
+      {showPaymentFlow && (
+        <div className="fixed inset-0 z-[200] bg-primary/10 backdrop-blur-2xl flex items-center justify-center p-4 sm:p-8 animate-fade-in">
+          <div className="w-full max-w-sm max-h-[90vh] bg-white rounded-[40px] sm:rounded-[48px] p-6 sm:p-10 border border-primary/5 shadow-2xl relative overflow-y-auto scroll-container">
+            <div className="absolute top-0 right-0 p-6 opacity-5 rotate-12 hidden sm:block">
+               <span className="material-symbols-outlined text-[100px] text-primary">diamond</span>
+            </div>
+            
+            {paymentStep === 'method' && (
+              <div className="space-y-6 sm:space-y-8 animate-fade-in-up relative z-10">
+                <div className="text-center">
+                  <h3 className="text-xl sm:text-2xl font-black uppercase tracking-widest text-primary italic">Règlement Secure</h3>
+                  <p className="text-[9px] sm:text-[10px] text-text-muted font-black uppercase tracking-[0.2em] mt-2 sm:mt-3">{activeTier.price} • Pour 30 Jours</p>
+                </div>
+                
+                <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
+                  {[
+                    { id: 'orange', name: 'Orange Money', icon: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Orange_logo.svg/1024px-Orange_logo.svg.png' },
+                    { id: 'wave', name: 'Wave Secure', icon: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Wave_logo.png/1200px-Wave_logo.png' },
+                    { id: 'mtn', name: 'MTN Mobile Money', icon: 'https://seeklogo.com/images/M/mtn-logo-406446EB2B-seeklogo.com.png' }
+                  ].map(m => (
+                    <button 
+                      key={m.id}
+                      onClick={() => handleSelectMethod(m.name)}
+                      className="flex items-center gap-4 sm:gap-5 p-4 sm:p-5 bg-background-light rounded-2xl sm:rounded-3xl border border-border-muted active:scale-[0.97] hover:border-primary/30 transition-all"
+                    >
+                      <img src={m.icon} className="size-6 sm:size-8 object-contain rounded-lg" alt="" />
+                      <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-text-main">{m.name}</span>
+                      <span className="material-symbols-outlined ml-auto text-primary text-lg sm:text-xl">arrow_forward_ios</span>
+                    </button>
+                  ))}
+                </div>
+                
+                <button onClick={() => setShowPaymentFlow(false)} className="w-full py-1 text-[8px] sm:text-[9px] font-black uppercase text-text-muted tracking-[0.3em] hover:text-red-500 transition-colors">Annuler</button>
+              </div>
+            )}
+
+            {paymentStep === 'processing' && (
+              <div className="py-12 sm:py-16 flex flex-col items-center justify-center space-y-6 sm:space-y-8 animate-fade-in relative z-10">
+                <div className="relative size-20 sm:size-24">
+                  <div className="absolute inset-0 border-4 border-primary/10 rounded-full"></div>
+                  <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                  <span className="absolute inset-0 flex items-center justify-center material-symbols-outlined text-primary text-2xl sm:text-3xl animate-pulse">shield</span>
+                </div>
+                <div className="text-center">
+                  <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-primary">Signature du Sceau...</p>
+                  <p className="text-[8px] sm:text-[9px] text-text-muted uppercase tracking-widest mt-2 sm:mt-3">Validation via {selectedMethod}</p>
+                </div>
+              </div>
+            )}
+
+            {paymentStep === 'success' && (
+              <div className="py-6 sm:py-8 flex flex-col items-center justify-center space-y-6 sm:space-y-8 animate-fade-in-up text-center relative z-10">
+                <div className={`size-20 sm:size-24 rounded-full flex items-center justify-center border-2 shadow-xl ${viewPlan === 'Prestige' ? 'bg-secondary/10 border-secondary shadow-secondary/20' : 'bg-primary/10 border-primary shadow-primary/20'}`}>
+                  <span className={`material-symbols-outlined text-4xl sm:text-5xl fill-icon ${viewPlan === 'Prestige' ? 'text-secondary' : 'text-primary'}`}>verified</span>
+                </div>
+                <div>
+                  <h3 className="text-2xl sm:text-3xl font-black text-primary italic">Rang {viewPlan}</h3>
+                  <p className="text-[10px] sm:text-[11px] text-text-muted uppercase tracking-[0.2em] mt-3 sm:mt-4 font-bold">
+                    Expiration le <span className={viewPlan === 'Prestige' ? 'text-secondary' : 'text-primary'}>{tailorId && new Date(store.getExpiryDate(tailorId) || '').toLocaleDateString('fr-FR')}</span>
+                  </p>
+                </div>
+                <button onClick={handleFinish} className="w-full bg-primary text-white py-4 sm:py-5 rounded-2xl font-black text-[11px] sm:text-[12px] uppercase tracking-widest shadow-2xl shadow-primary/30 active:scale-95 transition-all">On est ensemble !</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fade-in-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.5s ease-out; }
+        .animate-fade-in-up { animation: fade-in-up 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+      `}</style>
+    </div>
+  );
+};
+
+export default PrestigeSubscription;
